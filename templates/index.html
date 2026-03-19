@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Recommendation System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-seedling"></i> Smart Crop Recommendation</h1>
+            <p>Enter soil and weather parameters to get optimal crop recommendation using ML ensemble (SVM, XGBoost, Random Forest)</p>
+        </header>
+
+        <div class="card">
+            <form id="cropForm">
+                <div class="input-group">
+                    <label>Nitrogen (N) <span class="unit">kg/ha</span></label>
+                    <input type="number" id="N" min="0" max="200" step="0.1" placeholder="0-200" required>
+                </div>
+                <div class="input-group">
+                    <label>Phosphorus (P) <span class="unit">kg/ha</span></label>
+                    <input type="number" id="P" min="0" max="200" step="0.1" placeholder="0-200" required>
+                </div>
+                <div class="input-group">
+                    <label>Potassium (K) <span class="unit">kg/ha</span></label>
+                    <input type="number" id="K" min="0" max="200" step="0.1" placeholder="0-200" required>
+                </div>
+                <div class="input-group">
+                    <label>Temperature <span class="unit">°C</span></label>
+                    <input type="number" id="temperature" min="5" max="45" step="0.1" placeholder="5-45" required>
+                </div>
+                <div class="input-group">
+                    <label>Humidity <span class="unit">%</span></label>
+                    <input type="number" id="humidity" min="10" max="100" step="0.1" placeholder="10-100" required>
+                </div>
+                <div class="input-group">
+                    <label>pH</label>
+                    <input type="number" id="ph" min="3" max="14" step="0.1" placeholder="3-14" required>
+                </div>
+                <div class="input-group">
+                    <label>Rainfall <span class="unit">mm</span></label>
+                    <input type="number" id="rainfall" min="10" max="300" step="0.1" placeholder="10-300" required>
+                </div>
+                <button type="submit">
+                    <i class="fas fa-magic"></i> Predict Best Crop
+                </button>
+            </form>
+
+            <div id="results" class="results hidden">
+                <h3><i class="fas fa-chart-line"></i> Prediction Results</h3>
+                <div class="prediction-card">
+                    <div class="ensemble-result">
+                        <h4>Ensemble Prediction: <span id="predictedCrop"></span></h4>
+                    </div>
+                    <div class="model-results">
+                        <div class="model-pred">
+                            <strong>Random Forest:</strong> <span id="rf"></span>
+                        </div>
+                        <div class="model-pred">
+                            <strong>SVM:</strong> <span id="svm"></span>
+                        </div>
+                        <div class="model-pred">
+                            <strong>XGBoost:</strong> <span id="xgb"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('cropForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                N: parseFloat(document.getElementById('N').value),
+                P: parseFloat(document.getElementById('P').value),
+                K: parseFloat(document.getElementById('K').value),
+                temperature: parseFloat(document.getElementById('temperature').value),
+                humidity: parseFloat(document.getElementById('humidity').value),
+                ph: parseFloat(document.getElementById('ph').value),
+                rainfall: parseFloat(document.getElementById('rainfall').value)
+            };
+
+            try {
+                document.querySelector('button').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Predicting...';
+                document.querySelector('button').disabled = true;
+
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('predictedCrop').textContent = result.predicted_crop;
+                    document.getElementById('rf').textContent = result.rf;
+                    document.getElementById('svm').textContent = result.svm;
+                    document.getElementById('xgb').textContent = result.xgb;
+                    document.getElementById('results').classList.remove('hidden');
+                    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert('Prediction failed: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                document.querySelector('button').innerHTML = '<i class="fas fa-magic"></i> Predict Best Crop';
+                document.querySelector('button').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
